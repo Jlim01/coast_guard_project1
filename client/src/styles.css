@@ -388,6 +388,30 @@ button.mode:hover,
   background: var(--line);
 }
 
+/* 렌주룰 금수 자리 ✕ */
+.forbidden {
+  position: absolute;
+  inset: 22%;
+  z-index: 1;
+}
+
+.forbidden::before,
+.forbidden::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.forbidden::after {
+  transform: rotate(-45deg);
+}
+
 .stone {
   position: absolute;
   inset: 5%;

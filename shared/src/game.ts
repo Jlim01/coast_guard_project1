@@ -37,6 +37,21 @@ export function canPlay(state: GameState, p: Point, stone: Stone = state.turn): 
   );
 }
 
+/** 현재 차례의 돌이 규칙상 둘 수 없는 빈 칸들 (렌주룰 흑의 금수 표시용). 자유룰이면 항상 빈 배열 */
+export function forbiddenPoints(state: GameState): Point[] {
+  if (state.result) return [];
+  const rule = getRule(state.ruleId);
+  const { board } = state;
+  const out: Point[] = [];
+  for (let y = 0; y < board.size; y++) {
+    for (let x = 0; x < board.size; x++) {
+      const p = { x, y };
+      if (getCell(board, x, y) === null && !rule.checkMove(board, p, state.turn).ok) out.push(p);
+    }
+  }
+  return out;
+}
+
 export function playMove(state: GameState, p: Point): MoveOutcome {
   if (state.result) return { ok: false, error: '이미 끝난 게임입니다.' };
   if (!inBounds(state.board, p.x, p.y)) return { ok: false, error: '판 밖입니다.' };

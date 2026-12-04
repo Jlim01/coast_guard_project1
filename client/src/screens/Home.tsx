@@ -3,17 +3,7 @@ import { DEFAULT_RULE, RULES } from '@omok/shared';
 import type { RuleId, Stone } from '@omok/shared';
 import type { Screen } from '../App';
 
-interface RuleOption {
-  id: RuleId | 'renju';
-  name: string;
-  description: string;
-  ready: boolean;
-}
-
-const RULE_OPTIONS: RuleOption[] = [
-  ...Object.entries(RULES).map(([id, r]) => ({ id: id as RuleId, name: r.name, description: r.description, ready: true })),
-  { id: 'renju', name: '렌주룰', description: '흑의 33·44·장목 금지 (준비 중)', ready: false },
-];
+const RULE_OPTIONS = (Object.keys(RULES) as RuleId[]).map((id) => ({ id, ...RULES[id] }));
 
 export function Home({ onStart }: { onStart: (s: Screen) => void }) {
   const [ruleId, setRuleId] = useState<RuleId>(DEFAULT_RULE);
@@ -25,14 +15,8 @@ export function Home({ onStart }: { onStart: (s: Screen) => void }) {
         <h2>규칙</h2>
         <div className="options">
           {RULE_OPTIONS.map((r) => (
-            <label key={r.id} className={`option${r.ready ? '' : ' disabled'}`}>
-              <input
-                type="radio"
-                name="rule"
-                disabled={!r.ready}
-                checked={r.id === ruleId}
-                onChange={() => r.ready && setRuleId(r.id as RuleId)}
-              />
+            <label key={r.id} className="option">
+              <input type="radio" name="rule" checked={r.id === ruleId} onChange={() => setRuleId(r.id)} />
               <span>
                 <strong>{r.name}</strong>
                 <small>{r.description}</small>

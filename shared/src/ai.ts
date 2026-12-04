@@ -18,7 +18,7 @@ export function chooseMove(state: GameState): Point | null {
   const opp = opponentOf(me);
   const center = Math.floor(board.size / 2);
 
-  if (state.moves.length === 0) return { x: center, y: center };
+  if (board.cells.every((c) => c === null)) return { x: center, y: center };
 
   const legal = (p: Point, s: Stone) => rule.checkMove(board, p, s).ok;
   const candidates = candidateCells(board);

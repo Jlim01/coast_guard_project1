@@ -1,11 +1,15 @@
 import { freestyle } from './freestyle';
+import { renju } from './renju';
 import type { Rule } from './rule';
 
 export type { MoveCheck, Rule } from './rule';
+export { renjuForbidden } from './renju';
+export type { ForbiddenKind } from './renju';
 
-/** 렌주룰을 추가할 때는 여기에 `renju` 항목을 넣으면 된다. */
+/** 새 규칙은 Rule을 구현해 여기에 등록하면 로컬·AI·온라인 모드 모두에 적용된다. */
 export const RULES = {
   freestyle,
+  renju,
 } satisfies Record<string, Rule>;
 
 export type RuleId = keyof typeof RULES;

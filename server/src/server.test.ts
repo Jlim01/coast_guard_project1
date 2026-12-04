@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { io as connect } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import type { ClientToServerEvents, RoomView, ServerToClientEvents } from '@omok/shared';
+import type { ClientToServerEvents, RoomView, RuleId, ServerToClientEvents } from '@omok/shared';
 import { createOmokServer } from './app';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
@@ -45,12 +45,12 @@ function nextState(c: Client, pred: (v: RoomView) => boolean = () => true): Prom
 
 const id = () => `test-${Math.random().toString(36).slice(2, 12)}`;
 
-async function startMatch() {
+async function startMatch(ruleId: RuleId = 'freestyle') {
   const a = await client();
   const b = await client();
   const aId = id();
   const bId = id();
-  const created = await a.emitWithAck('room:create', { name: '가', playerId: aId, ruleId: 'freestyle' });
+  const created = await a.emitWithAck('room:create', { name: '가', playerId: aId, ruleId });
   if (!created.ok) throw new Error(created.error);
   const aPlaying = nextState(a, (v) => v.status === 'playing');
   const bPlaying = nextState(b, (v) => v.status === 'playing');
@@ -91,6 +91,21 @@ describe('온라인 대전', () => {
     const finished = nextState(white, (v) => v.status === 'finished');
     await black.emitWithAck('game:move', { x: 4, y: 0 });
     expect((await finished).game.result).toMatchObject({ winner: 'black', reason: 'five' });
+  });
+
+  it('렌주룰 방에서는 서버가 흑의 금수(33)를 거부한다', async () => {
+    const { black, white, va } = await startMatch('renju');
+    expect(va.ruleId).toBe('renju');
+    const blackMoves = [{ x: 5, y: 7 }, { x: 6, y: 7 }, { x: 7, y: 5 }, { x: 7, y: 6 }];
+    for (const [i, p] of blackMoves.entries()) {
+      expect(await black.emitWithAck('game:move', p)).toEqual({ ok: true });
+      expect(await white.emitWithAck('game:move', { x: 0, y: i * 2 })).toEqual({ ok: true });
+    }
+    expect(await black.emitWithAck('game:move', { x: 7, y: 7 })).toEqual({
+      ok: false,
+      error: '흑은 33 금수 자리에 둘 수 없습니다.',
+    });
+    expect(await black.emitWithAck('game:move', { x: 10, y: 10 })).toEqual({ ok: true });
   });
 
   it('둘 다 재대국을 누르면 색을 바꿔 새 게임을 시작한다', async () => {

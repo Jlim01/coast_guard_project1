@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { RECONNECT_GRACE_MS, ROOM_CODE_LENGTH, RULES, normalizeRoomCode } from '@omok/shared';
+import { RECONNECT_GRACE_MS, ROOM_CODE_LENGTH, RULES, forbiddenPoints, normalizeRoomCode } from '@omok/shared';
 import type { Point, RoomView, RuleId, Stone } from '@omok/shared';
 import { Board } from '../components/Board';
 import { PlayerBar } from '../components/PlayerBar';
@@ -71,6 +71,12 @@ export function OnlineScreen({ ruleId, inviteCode, onExit }: OnlineScreenProps) 
       socket.disconnect();
     };
   }, []);
+
+  /** 내 차례일 때만 금수 자리를 표시한다 */
+  const forbidden = useMemo(
+    () => (view?.status === 'playing' && view.game.turn === view.me.color ? forbiddenPoints(view.game) : []),
+    [view],
+  );
 
   const handleAck = (res: { ok: true } | { ok: false; error: string }) => {
     setBusy(false);
@@ -196,6 +202,7 @@ export function OnlineScreen({ ruleId, inviteCode, onExit }: OnlineScreenProps) 
         lastMove={game.moves.at(-1)}
         winLine={result?.reason === 'five' ? result.line : []}
         previewStone={myTurn && connected ? myColor : null}
+        forbidden={forbidden}
         onPlay={myTurn && connected ? play : undefined}
       />
       {error && <p className="error">{error}</p>}

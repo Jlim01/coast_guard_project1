@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { RULES, chooseMove, createGame, playMove, undoMoves } from '@omok/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { RULES, chooseMove, createGame, forbiddenPoints, playMove, undoMoves } from '@omok/shared';
 import type { GameState, RuleId, Stone } from '@omok/shared';
 import { Board } from '../components/Board';
 import { PlayerBar } from '../components/PlayerBar';
@@ -20,6 +20,7 @@ export function LocalGame({ ruleId, aiColor, onExit }: LocalGameProps) {
   const [error, setError] = useState('');
 
   const aiTurn = aiColor !== null && !game.result && game.turn === aiColor;
+  const forbidden = useMemo(() => (aiTurn ? [] : forbiddenPoints(game)), [aiTurn, game]);
 
   useEffect(() => {
     if (!aiTurn) return;
@@ -74,6 +75,7 @@ export function LocalGame({ ruleId, aiColor, onExit }: LocalGameProps) {
         lastMove={game.moves.at(-1)}
         winLine={game.result?.reason === 'five' ? game.result.line : []}
         previewStone={game.result || aiTurn ? null : game.turn}
+        forbidden={forbidden}
         onPlay={game.result || aiTurn ? undefined : play}
       />
       {error && <p className="error">{error}</p>}
