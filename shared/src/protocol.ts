@@ -59,7 +59,8 @@ export interface ClientToServerEvents {
   'room:create': (payload: CreateRoomPayload, ack: Ack<{ code: string }>) => void;
   /** 처음 입장과 재접속 모두 이 이벤트를 쓴다 (같은 playerId면 원래 자리로 복귀) */
   'room:join': (payload: JoinRoomPayload, ack: Ack<{ code: string }>) => void;
-  'room:leave': () => void;
+  /** 응답을 받은 뒤에 연결을 끊어야 한다. 바로 끊으면 서버가 "나감" 대신 "연결 끊김"으로 처리한다 */
+  'room:leave': (ack: Ack) => void;
   'game:move': (point: Point, ack: Ack) => void;
   'game:resign': () => void;
   'game:rematch': () => void;

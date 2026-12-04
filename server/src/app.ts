@@ -37,7 +37,10 @@ export function createOmokServer({ graceMs = RECONNECT_GRACE_MS } = {}) {
     };
     socket.on('room:create', (payload, ack) => reply(ack, rooms.create(socket, payload)));
     socket.on('room:join', (payload, ack) => reply(ack, rooms.join(socket, payload)));
-    socket.on('room:leave', () => rooms.leave(socket));
+    socket.on('room:leave', (ack) => {
+      rooms.leave(socket);
+      reply(ack, { ok: true });
+    });
     socket.on('game:move', (point, ack) => reply(ack, rooms.move(socket, point)));
     socket.on('game:resign', () => rooms.resign(socket));
     socket.on('game:rematch', () => rooms.rematch(socket));

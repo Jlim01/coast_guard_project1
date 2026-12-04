@@ -137,6 +137,16 @@ describe('온라인 대전', () => {
     expect(v.opponent?.color).toBe(va.me.color);
   });
 
+  it('나가기를 누르면 유예 시간 없이 남은 사람이 바로 이긴다', async () => {
+    const { a, b } = await startMatch();
+    const result = nextState(b, (v) => v.status === 'finished');
+    expect(await a.emitWithAck('room:leave')).toEqual({ ok: true });
+    const v = await result; // 연결을 끊기 전에 이미 결과가 와야 한다
+    a.disconnect();
+    expect(v.game.result).toMatchObject({ reason: 'left', winner: v.me.color });
+    expect(v.opponent).toBeNull();
+  });
+
   it('유예 시간이 지나도 돌아오지 않으면 남은 사람이 이긴다', async () => {
     const { a, b } = await startMatch();
     const result = nextState(b, (v) => v.status === 'finished');

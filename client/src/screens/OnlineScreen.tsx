@@ -99,10 +99,11 @@ export function OnlineScreen({ ruleId, inviteCode, onExit }: OnlineScreenProps) 
   };
 
   const leave = () => {
-    if (view) socket.emit('room:leave');
     savedRoom.clear();
     setUrlRoom(null);
-    onExit();
+    if (!view || !socket.connected) return onExit();
+    // 화면을 닫으면 연결도 끊기므로, 서버가 나가기를 처리했다고 답한 뒤에 닫는다 (응답이 없어도 2초 뒤 닫음)
+    socket.timeout(2000).emit('room:leave', () => onExit());
   };
 
   // ───────── 로비: 방 만들기 / 코드로 입장 ─────────
