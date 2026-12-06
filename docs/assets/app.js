@@ -23,6 +23,93 @@
   var lessons = null; // lessons.json
   var lessonsPromise = null;
 
+  // ---------- 편집 비밀번호 ----------
+  // 편집·파일 올리기·새 페이지 앞에 묻는 비밀번호. 저장소가 공개라 비밀번호 자체가 아니라 해시만 둔다.
+  // 실제로 저장할 수 있는지는 GitHub 계정 권한이 정하고, 이 확인은 사이트에서 한 번 더 막는 단계다.
+  // 비밀번호를 바꾸려면: python -c "import hashlib;print(hashlib.sha256(b'ai-voyagers-lessons:새비밀번호').hexdigest())"
+  var EDIT_HASH = "df4cfd5f1632a057da4ed3c7796a1467402c34cc0180ed8345df6c2ce7c1189a";
+  var EDIT_SALT = "ai-voyagers-lessons:";
+  var EDIT_HINT = "w~!";
+  var UNLOCK_KEY = "editor-unlocked-v1";
+  var UNLOCK_MS = 30 * 60 * 1000; // 한 번 맞히면 이 탭에서 30분 동안 다시 묻지 않음
+
+  // 클릭 처리 안에서 바로 새 창을 열 수 있도록 동기식 SHA-256 (crypto.subtle은 비동기라 팝업이 막힐 수 있음)
+  function sha256(str) {
+    var bytes = unescape(encodeURIComponent(str)), K = [], H = [], i, j;
+    var isPrime = function (n) { for (var f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; };
+    for (var n = 2, c = 0; c < 64; n++) if (isPrime(n)) {
+      if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0;
+      K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0;
+    }
+    var words = [], len = bytes.length * 8;
+    for (i = 0; i < bytes.length; i++) words[i >> 2] |= bytes.charCodeAt(i) << (24 - (i % 4) * 8);
+    words[len >> 5] |= 0x80 << (24 - (len % 32));
+    words[(((len + 64) >> 9) << 4) + 15] = len;
+    var rotr = function (x, r) { return (x >>> r) | (x << (32 - r)); };
+    for (i = 0; i < words.length; i += 16) {
+      var w = [], a = H[0], b = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        if (j < 16) w[j] = words[i + j] | 0;
+        else {
+          var s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+          var s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+          w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+        }
+        var t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0;
+        var t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & cc) ^ (b & cc))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ("00000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+  }
+
+  function isUnlocked() {
+    try { var t = Number(sessionStorage.getItem(UNLOCK_KEY)); return t && Date.now() - t < UNLOCK_MS; } catch (e) { return false; }
+  }
+  function setUnlocked() { try { sessionStorage.setItem(UNLOCK_KEY, String(Date.now())); } catch (e) {} }
+
+  // 비밀번호 창. 맞히면 onOk()를 클릭 처리 안에서 바로 부른다.
+  function askPassword(purpose, onOk) {
+    if (isUnlocked()) { onOk(); return; }
+    var input = el("input", { id: "pw-input", type: "password", autocomplete: "current-password", required: "" });
+    var err = el("p", { class: "pw-error", role: "alert" });
+    var cancel = el("button", { type: "button", class: "pill", text: "취소" });
+    var form = el("form", { class: "pw-form" }, [
+      el("h2", { text: "편집 비밀번호" }),
+      el("p", { class: "hint", text: purpose + " 비밀번호를 입력해 주세요." }),
+      el("label", { for: "pw-input", class: "pw-label", text: "비밀번호" }), input,
+      el("p", { class: "hint", text: "힌트: " + EDIT_HINT }),
+      err,
+      el("div", { class: "pw-actions" }, [cancel, el("button", { type: "submit", class: "pill primary", text: "확인" })])
+    ]);
+    var dlg = el("dialog", { class: "pw-dialog", "aria-labelledby": "pw-title" }, [form]);
+    form.querySelector("h2").id = "pw-title";
+    document.body.append(dlg);
+    var close = function () { dlg.close(); dlg.remove(); };
+    cancel.addEventListener("click", close);
+    dlg.addEventListener("cancel", function (e) { e.preventDefault(); close(); });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (sha256(EDIT_SALT + input.value) === EDIT_HASH) { setUnlocked(); close(); onOk(); }
+      else { err.textContent = "비밀번호가 맞지 않습니다. 다시 입력해 주세요."; input.select(); }
+    });
+    dlg.showModal();
+    input.focus();
+  }
+
+  // data-guard가 붙은 링크(편집, 파일 올리기, GitHub에 저장)는 비밀번호를 맞힌 뒤에 연다
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-guard]");
+    if (!a || isUnlocked()) return;
+    e.preventDefault();
+    askPassword(a.getAttribute("data-guard"), function () {
+      if (a.target === "_blank") window.open(a.href, "_blank", "noopener");
+      else location.href = a.href;
+    });
+  }, true);
+
   // ---------- 공통 ----------
   function el(tag, attrs, children) {
     var n = document.createElement(tag);
@@ -290,8 +377,8 @@
     if (slug) trail.push({ href: "#/" + id + "/" + slug, text: sub ? sub.title : slug });
     setCrumbs(trail);
     var editUrl = GH + "/edit/" + BRANCH + "/docs/lessons/" + id + "/" + file;
-    var acts = [el("a", { class: "ghost-btn", href: editUrl, target: "_blank", rel: "noopener", title: "GitHub에서 이 페이지 고치기", text: "편집" })];
-    if (!slug) acts.push(el("a", { class: "ghost-btn", href: GH + "/upload/" + BRANCH + "/docs/lessons/" + id, target: "_blank", rel: "noopener", title: "GitHub에 자료 파일 올리기", text: "파일 올리기" }));
+    var acts = [el("a", { class: "ghost-btn", href: editUrl, target: "_blank", rel: "noopener", title: "GitHub에서 이 페이지 고치기", "data-guard": "페이지를 편집하려면", text: "편집" })];
+    if (!slug) acts.push(el("a", { class: "ghost-btn", href: GH + "/upload/" + BRANCH + "/docs/lessons/" + id, target: "_blank", rel: "noopener", title: "GitHub에 자료 파일 올리기", "data-guard": "파일을 올리려면", text: "파일 올리기" }));
     else acts.push(el("a", { class: "ghost-btn", href: base + file, download: (sub ? sub.title : slug) + ".md", text: "MD 내려받기" }));
     setActions(acts);
     show([message("loading", "불러오는 중…")]);
@@ -366,8 +453,8 @@
 
     var idWarn = el("p", { class: "hint", role: "status" });
     var preview = el("div", { class: "preview" });
-    var createBtn = el("a", { class: "pill primary", target: "_blank", rel: "noopener", text: "GitHub에서 페이지 만들기" });
-    var uploadBtn = el("a", { class: "pill", target: "_blank", rel: "noopener", text: "GitHub에 자료 파일 올리기" });
+    var createBtn = el("a", { class: "pill primary", target: "_blank", rel: "noopener", "data-guard": "페이지를 만들려면", text: "GitHub에서 페이지 만들기" });
+    var uploadBtn = el("a", { class: "pill", target: "_blank", rel: "noopener", "data-guard": "파일을 올리려면", text: "GitHub에 자료 파일 올리기" });
     var resetBtn = el("button", { type: "button", class: "ghost-btn", text: "초안 지우기" });
 
     function current() {
@@ -451,6 +538,22 @@
     update();
   }
 
+  // 비밀번호 전의 "새 페이지" 화면
+  function renderLocked() {
+    document.title = "새 페이지 · AI 항해단 교육 자료";
+    setCrumbs([{ href: "#/", text: "교육 자료" }, { href: "#/new", text: "새 페이지" }]);
+    setActions([]);
+    var btn = el("button", { type: "button", class: "pill primary", text: "비밀번호 입력" });
+    btn.addEventListener("click", function () { askPassword("새 페이지를 만들려면", renderNew); });
+    show([el("div", { class: "doc" }, [
+      el("div", { class: "page-icon", "aria-hidden": "true", text: "+" }),
+      el("h1", { class: "title", text: "새 페이지" }),
+      el("p", { class: "lede", text: "새 차시 페이지는 운영진만 만들 수 있습니다. 편집 비밀번호를 입력해 주세요." }),
+      el("p", null, [btn])
+    ])]);
+    askPassword("새 페이지를 만들려면", renderNew);
+  }
+
   // ---------- 라우터 ----------
   function routeKey() {
     var h = location.hash.replace(/^#\/?/, "").replace(/\/$/, "");
@@ -463,7 +566,7 @@
     loadLessons().then(function () {
       markActive();
       if (key === "home") return renderHome();
-      if (key === "new") return renderNew();
+      if (key === "new") return isUnlocked() ? renderNew() : renderLocked();
       var parts = key.split("/");
       if (/^\d{1,3}$/.test(parts[0])) return renderLesson(parts[0], parts[1] || null);
       renderHome();
