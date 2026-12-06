@@ -3,165 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>바이브코딩 2차시 자료실</title>
-<meta name="description" content="동아리 2차시 바이브코딩 수업 자료: 웹 오목 게임 배포 사이트, GitHub 저장소, 발표 자료와 프롬프트 기록">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<style>
-/* Layout: one narrow column; a go-board grid as the hero ground, then links, files, prompt log */
-:root{
-  --bg:#f6f7f9; --surface:#ffffff; --fg:#14202e; --muted:#5b6878; --line:#d9dee5;
-  --accent:#1d4f8c; --accent-soft:#e6eef8; --stone:#14202e; --stone-w:#ffffff; --grid:#c9a86a; --board:#e8cf9a;
-  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root{
-  --bg:#0f1620; --surface:#16202c; --fg:#e6ebf1; --muted:#9aa7b6; --line:#2a3646;
-  --accent:#7fb0ec; --accent-soft:#1b2c42; --stone:#05080c; --stone-w:#eef1f4; --grid:#8a6f3e; --board:#3a2f1c; color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.65}
-img{max-width:100%}
-.wrap{max-width:880px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
-a{color:var(--accent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-
-.hero{padding-top:calc(env(safe-area-inset-top,0px) + 40px);padding-bottom:36px;
-  background:var(--board);
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:28px 28px;background-position:-1px -1px;border-bottom:1px solid var(--line)}
-.hero .wrap{padding-block:0;display:grid;gap:14px}
-.eyebrow{font-family:var(--mono);font-size:13px;letter-spacing:.08em;background:var(--surface);justify-self:start;padding:3px 10px;border-radius:4px;border:1px solid var(--line)}
-h1{margin:0;font-size:clamp(26px,5vw,40px);line-height:1.25;text-wrap:balance;background:var(--surface);justify-self:start;padding:6px 14px;border-radius:6px;border:1px solid var(--line)}
-.stones{display:flex;gap:6px;align-items:center}
-.stone{width:22px;height:22px;border-radius:50%;background:var(--stone);box-shadow:inset -3px -3px 5px rgba(255,255,255,.15)}
-.stone.w{background:var(--stone-w);border:1px solid var(--line)}
-.lede{margin:0;max-width:60ch;background:var(--surface);padding:10px 14px;border-radius:6px;border:1px solid var(--line)}
-
-section{margin-top:44px;display:grid;gap:16px}
-h2{margin:0;font-size:22px;text-wrap:balance}
-.sub{margin:-8px 0 0;color:var(--muted);font-size:14px}
-
-.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.link{display:grid;gap:4px;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--fg);min-width:0}
-.link:hover{border-color:var(--accent)}
-.link .k{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
-.link .t{font-weight:700;font-size:18px}
-.link .u{font-family:var(--mono);font-size:13px;color:var(--accent);overflow-wrap:anywhere}
-
-.files{display:grid;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
-.file{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;padding:16px 18px;border-top:1px solid var(--line)}
-.file:first-child{border-top:0}
-.meta{min-width:0}
-.meta .n{font-weight:700}
-.meta .d{color:var(--muted);font-size:14px}
-.meta .s{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-.btn{font-size:14px;font-weight:500;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--bg);text-decoration:none;white-space:nowrap;font-family:var(--mono)}
-.btn.ghost{background:transparent;color:var(--accent)}
-.btn:hover{filter:brightness(1.1)}
-.note{font-size:13px;color:var(--muted);margin:0}
-@media (max-width:560px){.file{grid-template-columns:1fr}}
-
-.log{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 22px 22px;min-width:0}
-.log h1{all:unset;display:block;font-size:22px;font-weight:700;margin:18px 0 8px}
-.log h2{font-size:19px;margin:32px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
-.log h3{font-family:var(--mono);font-size:13px;color:var(--muted);margin:22px 0 4px;font-weight:500}
-.log blockquote{margin:0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 6px 6px 0}
-.log blockquote p{margin:0}
-.log p,.log li{max-width:68ch}
-.log img{display:block;border:1px solid var(--line);border-radius:6px;margin:8px 0;max-height:420px;width:auto}
-.log code{font-family:var(--mono);font-size:.9em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
-.log hr{display:none}
-.log ul{padding-left:20px}
-.fallback{color:var(--muted)}
-footer{margin-top:48px;color:var(--muted);font-size:13px}
-</style>
+<title>AI 항해단 교육 자료</title>
+<meta name="description" content="AI 항해단 동아리 교육 자료: 차시별 발표 자료, 실습 결과물, 프롬프트 기록">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-<header class="hero">
-  <div class="wrap">
-    <span class="eyebrow">동아리 교육 · 2차시</span>
-    <h1>바이브코딩 개발 환경 구축 및 실습</h1>
-    <div class="stones" aria-hidden="true"><span class="stone"></span><span class="stone w"></span><span class="stone"></span><span class="stone w"></span><span class="stone"></span></div>
-    <p class="lede">Claude Code와 대화만으로 웹 오목 게임을 기획하고, 개발하고, Render에 배포한 과정을 정리한 자료입니다. 게임을 직접 두어 보고, 발표 자료와 프롬프트 기록을 내려받을 수 있습니다.</p>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="페이지 목록">
+    <a class="brand" href="#/">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span><b>AI 항해단</b><small>교육 자료</small></span>
+    </a>
+    <nav>
+      <a class="nav-item" href="#/" data-route="home"><span class="ni-icon" aria-hidden="true">⌂</span>홈</a>
+      <div class="nav-label">차시</div>
+      <div id="nav-lessons" class="nav-lessons"><span class="nav-empty">불러오는 중…</span></div>
+      <a class="nav-item nav-add" href="#/new" data-route="new"><span class="ni-icon" aria-hidden="true">+</span>새 페이지</a>
+    </nav>
+    <div class="sidebar-foot">
+      <a href="https://github.com/Jlim01/coast_guard_project1" target="_blank" rel="noopener">GitHub 저장소</a>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="menu-btn" id="menu-btn" aria-label="메뉴 열기" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <nav class="crumbs" id="crumbs" aria-label="현재 위치"></nav>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <main id="view" tabindex="-1"></main>
   </div>
-</header>
+</div>
 
-<main class="wrap">
-  <section aria-labelledby="h-links">
-    <h2 id="h-links">바로가기</h2>
-    <div class="links">
-      <a class="link" href="https://omok-g10k.onrender.com" target="_blank" rel="noopener">
-        <span class="k">배포 사이트</span>
-        <span class="t">오목 게임 두어 보기</span>
-        <span class="u">omok-g10k.onrender.com</span>
-      </a>
-      <a class="link" href="https://github.com/Jlim01/coast_guard_project1" target="_blank" rel="noopener">
-        <span class="k">GitHub 저장소</span>
-        <span class="t">소스 코드 보기</span>
-        <span class="u">github.com/Jlim01/coast_guard_project1</span>
-      </a>
-    </div>
-    <p class="note">무료 서버라 15분 이상 접속이 없으면 잠듭니다. 처음 열 때 30초~1분 정도 걸릴 수 있습니다.</p>
-  </section>
-
-  <section aria-labelledby="h-files">
-    <h2 id="h-files">수업 자료</h2>
-    <div class="files">
-      <div class="file">
-        <div class="meta"><div class="n">사용 기술 소개</div><div class="d">프런트엔드 · 백엔드 · 개발 도구(HTML, CSS, TypeScript, React, Node.js, Vite)의 역할 구분</div><div class="s">8 슬라이드</div></div>
-        <div class="btns">
-          <a class="btn" href="files/tech-intro.pptx" download="사용 기술 소개.pptx">PPTX · 1.2 MB</a>
-          <a class="btn ghost" href="files/tech-intro.pdf" target="_blank" rel="noopener">PDF 보기</a>
-        </div>
-      </div>
-      <div class="file">
-        <div class="meta"><div class="n">웹 오목 게임 개발기</div><div class="d">기술 선정부터 배포, 렌주룰, E2E 자동화 테스트까지 다섯 단계 회고</div><div class="s">17 슬라이드</div></div>
-        <div class="btns">
-          <a class="btn" href="files/omok-devlog.pptx" download="웹오목게임_개발기.pptx">PPTX · 284 KB</a>
-          <a class="btn ghost" href="files/omok-devlog.pdf" target="_blank" rel="noopener">PDF 보기</a>
-        </div>
-      </div>
-      <div class="file">
-        <div class="meta"><div class="n">오목 게임 프롬프트 기록</div><div class="d">실제로 입력한 프롬프트 34개와 각 결과 요약. 아래에서 바로 읽을 수 있습니다.</div><div class="s">2026-12-04</div></div>
-        <div class="btns">
-          <a class="btn" href="files/omok-prompts.md" download="2026-12-04_오목게임_프롬프트.md">MD · 9 KB</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-log">
-    <h2 id="h-log">프롬프트 기록</h2>
-    <p class="sub">기술 선정 → 개발 → 배포 → 렌주룰 → E2E 테스트, 입력한 순서 그대로입니다.</p>
-    <article class="log" id="log"><p class="fallback">프롬프트 기록을 불러오는 중입니다…</p></article>
-  </section>
-
-  <footer>바이브코딩 동아리 · 2차시 수업 자료</footer>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
-<script>
-(function(){
-  var log=document.getElementById('log');
-  fetch('files/omok-prompts.md').then(function(r){if(!r.ok)throw 0;return r.text();}).then(function(md){
-    if(!window.marked)throw 0;
-    var tpl=document.createElement('template');
-    tpl.innerHTML=marked.parse(md);
-    tpl.content.querySelectorAll('script,iframe,style').forEach(function(n){n.remove();});
-    tpl.content.querySelectorAll('img').forEach(function(img){
-      var s=img.getAttribute('src')||'';
-      if(/^images\//.test(s))img.src='files/'+s;
-      img.loading='lazy';
-    });
-    tpl.content.querySelectorAll('a').forEach(function(a){a.target='_blank';a.rel='noopener';});
-    log.replaceChildren(tpl.content);
-  }).catch(function(){
-    log.innerHTML='<p class="fallback">프롬프트 기록을 불러오지 못했습니다. 위의 MD 버튼으로 파일을 받아 주세요.</p>';
-  });
-})();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>
